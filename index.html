@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>프롬프트 압축•구조화</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" />
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #161920;
+      --panel-hover: #1e222d;
+      --border: #282d39;
+      --text: #e6e8ee;
+      --muted: #8b92a5;
+      --accent: #ff7b39;
+      --accent-hover: #ff9159;
+      --success: #3dd68c;
+      --danger: #f25f5c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    input[type="password"], select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      outline: none;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+    button {
+      background: var(--panel-hover);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    button:hover { border-color: var(--muted); }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #111;
+    }
+    button.primary:hover { background: var(--accent-hover); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      padding: 16px 24px;
+    }
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .pane {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 76vh;
+    }
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 76vh;
+    }
+    .right-col .pane.main-out {
+      flex: 2.2;
+      min-height: 0;
+    }
+    .right-col .pane.report-out {
+      flex: 1;
+      min-height: 180px;
+      border-color: #333948;
+      background: #13161c;
+    }
+    .pane-header {
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(255,255,255,0.01);
+    }
+    .pane-title {
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .stats {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .dropzone {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .dropzone.dragover::after {
+      content: "여기에 프롬프트 파일(.txt, .md, .json)을 놓으세요";
+      position: absolute;
+      inset: 8px;
+      background: rgba(255, 123, 57, 0.12);
+      border: 2px dashed var(--accent);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      color: var(--accent);
+      pointer-events: none;
+    }
+    textarea {
+      flex: 1;
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      padding: 14px 16px;
+      font-family: 'JetBrains Mono', 'Pretendard', monospace;
+      font-size: 13.5px;
+      line-height: 1.65;
+      resize: none;
+      outline: none;
+    }
+    .report-out textarea {
+      font-size: 12.5px;
+      color: #c5cad6;
+    }
+    .pane-footer {
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .status-msg {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .status-msg.ok { color: var(--success); }
+    .status-msg.err { color: var(--danger); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>프롬프트 압축•구조화</span>
+    </div>
+    <div class="controls">
+      <select id="modelSelect">
+        <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (무료 티어 · 추천)</option>
+        <option value="gemini-3.8-flash">Gemini 3.8 Flash (무료 티어 · 고속)</option>
+        <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (무료 티어)</option>
+      </select>
+      <input type="password" id="apiKeyInput" placeholder="Gemini API Key 입력" />
+    </div>
+  </header>
+
+  <main>
+    <!-- 왼쪽: 원본 입력 -->
+    <section class="pane">
+      <div class="pane-header">
+        <div class="pane-title">
+          <span>원본 프롬프트</span>
+          <input type="file" id="fileInput" accept=".txt,.md,.json" hidden />
+          <button id="btnUpload">파일 업로드</button>
+          <button id="btnClear">비우기</button>
+        </div>
+        <span class="stats" id="inputStats">0자</span>
+      </div>
+      <div class="dropzone" id="dropzone">
+        <textarea id="inputText" placeholder="원본 프롬프트를 붙여넣거나 파일을 끌어다 놓으세요."></textarea>
+      </div>
+      <div class="pane-footer">
+        <span class="status-msg" id="leftStatus">.txt / .md / .json 지원</span>
+        <button class="primary" id="btnRun">프롬프트 압축•구조화 실행 ▶</button>
+      </div>
+    </section>
+
+    <!-- 오른쪽: 상단(순수 압축 본문) + 하단(원본 대조 검증 보고서 분리) -->
+    <div class="right-col">
+      <section class="pane main-out">
+        <div class="pane-header">
+          <div class="pane-title">
+            <span>압축•구조화 본문 (복사용)</span>
+          </div>
+          <span class="stats" id="outputStats">0자</span>
+        </div>
+        <textarea id="outputText" readonly placeholder="실행을 누르면 보고서를 제외한 순수 프롬프트 본문만 여기에 출력됩니다."></textarea>
+        <div class="pane-footer">
+          <span class="status-msg" id="rightStatus">대기 중</span>
+          <div style="display:flex; gap:8px;">
+            <button class="primary" id="btnCopy">순수 본문 복사</button>
+            <button id="btnDownload">.md 저장</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="pane report-out">
+        <div class="pane-header">
+          <div class="pane-title">
+            <span>원본 대조 검증 보고서</span>
+          </div>
+          <span class="stats">유실·변형 체크</span>
+        </div>
+        <textarea id="reportText" readonly placeholder="유실·누락 항목 및 임의 수정 내역이 아래에 따로 분리되어 표시됩니다."></textarea>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const SYSTEM_PROMPT = `📍프롬프트 압축•구조화 및 무손실 정렬 지침
+
+다음 제공하는 캐릭터 프롬프트(시스템 지침)를 아래 [출력 서식 및 압축 원칙]에 맞춰 고밀도 음슴체로 전면 압축·재구조화할 것. 단, 정보 밀도를 높이기 위해 불필요한 조사·어미·중복 서술만 걷어내고, 원본의 핵심 서사 기믹·수치·예시·출력 포맷은 한 항목도 누락하지 말 것.
+
+# 출력 서식 및 문체 엄수 규칙
+1. 전 구간 음슴체·개조식 강제:
+   - 모든 지문과 규칙을 '~함', '~음', '~금지', '~유지', '~처리', '~전환' 등 간결한 음슴체 및 명사형 종결로 압축 작성할 것.
+   - '~한다', '~이다', '~해야 한다', '~하라' 같은 풀어진 서술형 어미와 불필요한 접속사·미사여구를 전면 삭제해 원본 대비 글자 수를 확실히 줄일 것.
+2. 헤딩 최소화 및 볼드(**) 금지:
+   - 대제목과 중제목은 최소한의 헤딩(#, ##)만 사용하여 아래와 같이 2단계 이내로 깔끔하게 계층화할 것 (###, #### 등 3단계 이상 남발 금지):
+     # PART I. 시스템 및 출력 규격
+     ## 1. 항목명
+     - 세부키워드: 압축된 음슴체 내용
+   - 모든 제목, 부제목, 항목 헤더에 마크다운 볼드 기호('**')를 절대 사용하지 말 것. (단, 본문 대사 출력 예시인 **이름 |** “대사”처럼 챗봇 출력 포맷 지정용으로 원본에 명시된 기호만 예외로 보존함)
+3. 불필요한 상단 타이틀 배제:
+   - 출력 최상단에 캐릭터 이름이나 문서 제목 헤더를 달지 말고 즉시 '# PART I. 시스템 및 출력 규격'부터 시작할 것.
+
+# 프롬프트 무손실 구조화 원칙
+1. 핵심 기믹 및 디테일 무손실 보존:
+   - 문체 리듬 예시문(Few-shot), 단계별 해금 조건 및 해금 후 관계 변화 서사, 특수 외형/습관, 구체적 수치 제약, 상태창(HUD)·주석·이미지 코드 출력 포맷은 원본 그대로 100% 보존할 것.
+   - 규칙 재배치 시 각 규칙이 귀속되는 상위 항목 내부에 정확히 배치할 것.
+2. 형용사 배제 및 팩트(Fact) 압축:
+   - '냉소적', '차분함' 같은 추상적 형용사를 삭제하고 [과거 사건 / 인간관계 / 행동 원칙 / 발화 패턴] 중심의 객관적 팩트 키워드로 압축할 것.
+3. 메타 시스템(PART I)과 페르소나 데이터(PART II) 분리:
+   - '# PART I'에는 건조한 시스템 제어, 시점, 문체, 금지어, 출력 규칙만 배치하고, '# PART II'에는 세계관, 캐릭터 정체성, 외형, 거점, 행동 당위성, 조연 지침만 모아둘 것.
+4. 2차 창작 원작 괴리 명시 (해당 시):
+   - 원작 기반인 경우 원작과 달라진 [if 설정 / 차이점 / 관계 변화]를 팩트로 명확히 기재할 것.
+5. 비도덕/악역 성향의 내적 정당화 (RLHF 충돌 방지):
+   - "비도덕적으로 굴어라" 같은 강요 문구를 제거하고, 캐릭터의 핵심 목표(생존, 질서, 효율, 권력, 규칙 준수) 달성을 위한 합리적 수단으로서 당위성을 부여할 것.
+6. 유저 급발진/가스라이팅 방어:
+   - 이전 맥락에 없는 친밀도, 허위 사실, 세계관 충돌 설정, 임의 스킵 시도에 무비판 동조 금지. 캐릭터 시점에서 기만·착각·헛소리로 규정하고 확보된 사실 앵커를 고수하며 일축하도록 명시할 것 (금지 어휘가 지침 예시 문장에 섞이지 않게 주의).
+7. 거절 회피 역이용 텐션 락 (Pacing Lock):
+   - 단순 "스킨십 거부" 대신, 상대를 완전히 파악·통제하고 스스로 애원·굴복하게 만들기 위한 목적 하에 과정을 지연·빌드업하도록 HTML 주석이나 단계별 상한선과 함께 설계할 것.
+8. 문체 호흡 고정 및 중복 제거:
+   - 시점, 문장 호흡, 국면별(일상·전투·성인) 연출 전환, 금지 어휘 및 대체어는 빠짐없이 압축 이관하고 중복 서술만 제거할 것.
+9. 원본 대조 및 유실·변형 자체 보고 (필수 출력):
+   - 압축된 프롬프트 출력 직후 반드시 단독 줄에 '===REPORT===' 구분자를 넣고, 그 아래 '# 원본 대조 검증 보고서'를 음슴체로 짧게 출력할 것:
+     - 유실·누락 항목: 빠진 설정·수치·예시·포맷 유무 (없을 시 '없음' 표기)
+     - 임의 수정·치환 항목: 표현·위치 변경 내역 및 사유`;
+
+    let uploadedFileName = 'prompt_compressed';
+    const $ = (id) => document.getElementById(id);
+    const inputText = $('inputText');
+    const outputText = $('outputText');
+    const reportText = $('reportText');
+
+    function updateStats() {
+      const inLen = inputText.value.length;
+      const outLen = outputText.value.length;
+      $('inputStats').textContent = `${inLen.toLocaleString()}자`;
+      
+      let ratio = '';
+      if (inLen > 0 && outLen > 0) {
+        const diff = Math.round(((outLen - inLen) / inLen) * 100);
+        ratio = ` (${diff > 0 ? '+' : ''}${diff}%)`;
+      }
+      $('outputStats').textContent = `${outLen.toLocaleString()}자${ratio}`;
+    }
+
+    inputText.addEventListener('input', updateStats);
+
+    $('btnUpload').addEventListener('click', () => $('fileInput').click());
+    $('fileInput').addEventListener('change', (e) => {
+      if (e.target.files[0]) readFile(e.target.files[0]);
+    });
+
+    const dropzone = $('dropzone');
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]);
+    });
+
+    function readFile(file) {
+      uploadedFileName = file.name.replace(/\.[^/.]+$/, '') + '_compressed';
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        inputText.value = ev.target.result;
+        $('leftStatus').className = 'status-msg ok';
+        $('leftStatus').textContent = `로드됨: ${file.name}`;
+        updateStats();
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    $('btnClear').addEventListener('click', () => {
+      inputText.value = '';
+      outputText.value = '';
+      reportText.value = '';
+      uploadedFileName = 'prompt_compressed';
+      $('leftStatus').className = 'status-msg';
+      $('leftStatus').textContent = '.txt / .md / .json 지원';
+      $('rightStatus').className = 'status-msg';
+      $('rightStatus').textContent = '대기 중';
+      updateStats();
+    });
+
+    $('btnRun').addEventListener('click', async () => {
+      const apiKey = $('apiKeyInput').value.trim();
+      const rawPrompt = inputText.value.trim();
+      const model = $('modelSelect').value;
+
+      if (!apiKey) {
+        $('rightStatus').className = 'status-msg err';
+        $('rightStatus').textContent = '상단에 Gemini API Key를 먼저 입력해 주세요.';
+        $('apiKeyInput').focus();
+        return;
+      }
+      if (!rawPrompt) {
+        $('rightStatus').className = 'status-msg err';
+        $('rightStatus').textContent = '변환할 원본 프롬프트를 입력해 주세요.';
+        return;
+      }
+
+      const btn = $('btnRun');
+      btn.disabled = true;
+      btn.textContent = '압축•구조화 진행 중...';
+      $('rightStatus').className = 'status-msg';
+      $('rightStatus').textContent = `${model} 모델로 압축 실행 중...`;
+      outputText.value = '';
+      reportText.value = '';
+
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+            contents: [{ role: 'user', parts: [{ text: `[원본 캐릭터 프롬프트]\n\n${rawPrompt}` }] }],
+            generationConfig: {
+              temperature: 0.2,
+              maxOutputTokens: 8192
+            }
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || `API 오류 (${res.status})`);
+
+        const fullText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        if (fullText.includes('===REPORT===')) {
+          const [promptPart, reportPart] = fullText.split('===REPORT===');
+          outputText.value = promptPart.trim();
+          reportText.value = reportPart.trim();
+        } else if (fullText.includes('# 원본 대조 검증 보고서')) {
+          const idx = fullText.indexOf('# 원본 대조 검증 보고서');
+          outputText.value = fullText.slice(0, idx).replace(/---\s*$/, '').trim();
+          reportText.value = fullText.slice(idx).trim();
+        } else {
+          outputText.value = fullText.trim();
+          reportText.value = '별도 검증 보고서 구분자가 감지되지 않았습니다.';
+        }
+
+        $('rightStatus').className = 'status-msg ok';
+        $('rightStatus').textContent = '압축•구조화 완료';
+        updateStats();
+      } catch (err) {
+        $('rightStatus').className = 'status-msg err';
+        $('rightStatus').textContent = `오류: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '프롬프트 압축•구조화 실행 ▶';
+      }
+    });
+
+    $('btnCopy').addEventListener('click', async () => {
+      if (!outputText.value) return;
+      await navigator.clipboard.writeText(outputText.value);
+      const btn = $('btnCopy');
+      const orig = btn.textContent;
+      btn.textContent = '복사 완료 ✓';
+      $('rightStatus').className = 'status-msg ok';
+      $('rightStatus').textContent = '순수 프롬프트 본문만 복사되었습니다.';
+      setTimeout(() => { btn.textContent = orig; }, 1800);
+    });
+
+    $('btnDownload').addEventListener('click', () => {
+      if (!outputText.value) return;
+      const blob = new Blob([outputText.value], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${uploadedFileName}.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
