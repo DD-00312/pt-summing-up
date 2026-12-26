@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>프롬프트 압축•구조화</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" />
+  <style>
+    @font-face {
+      font-family: 'Mona12';
+      src: url('https://cdn.jsdelivr.net/gh/eunchurn/Mona12@master/fonts/web/Mona12.woff2') format('woff2');
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'NeoDunggeunmo';
+      src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.3/NeoDunggeunmo.woff') format('woff');
+      font-weight: normal;
+      font-style: normal;
+    }
+
+    :root {
+      --bg-deep: #0b0d17;
+      --win-bg: #14192d;
+      --win-header: #1e2642;
+      --win-inner: #0d101d;
+      --frame-outer: #06070d;
+      --frame-mid: #4e5d94;
+      --frame-hi: #9bb0ff;
+      --text: #f0f4ff;
+      --muted: #7c89b8;
+      --accent: #ff7733;
+      --accent-hi: #ffaa77;
+      --accent-sh: #993300;
+      --gold: #ffd93b;
+      --hp-green: #38e57d;
+      --mp-cyan: #38d9ff;
+      --danger: #ff4d6d;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      image-rendering: pixelated;
+    }
+
+    body {
+      font-family: 'Mona12', 'NeoDunggeunmo', monospace;
+      font-size: 12px;
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(#232b4d 1px, transparent 1px),
+        radial-gradient(#1a203b 1px, var(--bg-deep) 1px);
+      background-size: 24px 24px;
+      background-position: 0 0, 12px 12px;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      touch-action: manipulation;
+    }
+
+    /* 아케이드 스캔라인 */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.14) 0px,
+        rgba(0, 0, 0, 0.14) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    header {
+      background: var(--win-bg);
+      border-bottom: 2px solid var(--frame-mid);
+      box-shadow: 0 2px 0 var(--frame-outer), inset 0 2px 0 rgba(155, 176, 255, 0.15);
+      padding: 8px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pixel-logo {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .title-sub {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 7px;
+      color: var(--mp-cyan);
+      letter-spacing: 0.5px;
+    }
+
+    .title-main {
+      font-size: 14px;
+      color: var(--gold);
+      text-shadow: 1px 1px 0 #000, -1px -1px 0 #000;
+      letter-spacing: 0.5px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* 모바일 자동 줌인 방지(16px) + 시각 축소 */
+    .zoom-guard-wrap {
+      display: inline-flex;
+      align-items: center;
+      height: 26px;
+      overflow: hidden;
+    }
+
+    input[type="password"], select {
+      font-family: 'Mona12', 'NeoDunggeunmo', monospace;
+      font-size: 16px;
+      transform: scale(0.8);
+      transform-origin: left center;
+      margin-right: -24px;
+      background: var(--win-inner);
+      border: 2px solid var(--frame-mid);
+      color: var(--text);
+      padding: 4px 8px;
+      outline: none;
+      box-shadow: inset 2px 2px 0 #05070e;
+    }
+
+    select {
+      width: 175px;
+      margin-right: -35px;
+      cursor: pointer;
+    }
+
+    input[type="password"] {
+      width: 170px;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--gold);
+    }
+
+    button {
+      font-family: 'Mona12', 'NeoDunggeunmo', monospace;
+      font-size: 12px;
+      background: #232c4d;
+      color: var(--text);
+      border: 2px solid var(--frame-hi);
+      border-right-color: var(--frame-mid);
+      border-bottom-color: var(--frame-mid);
+      padding: 4px 10px;
+      cursor: pointer;
+      box-shadow: 0 2px 0 var(--frame-outer);
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    button:hover:not(:disabled) {
+      background: #2e3a66;
+      color: var(--gold);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent-hi);
+      border-right-color: var(--accent-sh);
+      border-bottom-color: var(--accent-sh);
+      color: #110800;
+      font-weight: bold;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: #ff8c52;
+      color: #000;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .blink {
+      animation: blinkAnim 1s steps(2, start) infinite;
+    }
+    @keyframes blinkAnim {
+      to { visibility: hidden; }
+    }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 12px;
+    }
+
+    @media (max-width: 960px) {
+      main {
+        grid-template-columns: 1fr;
+        padding: 10px;
+        gap: 10px;
+      }
+    }
+
+    .rpg-window {
+      position: relative;
+      background: var(--win-bg);
+      border: 2px solid var(--frame-hi);
+      outline: 2px solid var(--frame-outer);
+      box-shadow:
+        inset 0 0 0 2px var(--win-inner),
+        inset 0 0 0 4px var(--frame-mid),
+        0 4px 0 rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 76vh;
+    }
+
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 76vh;
+    }
+
+    .right-col .rpg-window.main-out {
+      flex: 2.3;
+      min-height: 0;
+    }
+
+    .right-col .rpg-window.report-out {
+      flex: 1;
+      min-height: 155px;
+    }
+
+    .win-header {
+      margin: 4px 4px 0 4px;
+      padding: 6px 10px;
+      background: linear-gradient(90deg, #253059 0%, #19203d 100%);
+      border-bottom: 2px solid var(--frame-mid);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .win-title {
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      color: #fff;
+    }
+
+    .win-title .tag {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 7px;
+      color: var(--gold);
+      background: #0d101d;
+      padding: 3px 5px;
+      border: 1px solid var(--frame-mid);
+    }
+
+    .gauge-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+    }
+    .gauge-label {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 7px;
+      color: var(--hp-green);
+    }
+    .gauge-bar {
+      width: 54px;
+      height: 8px;
+      background: #080a12;
+      border: 1px solid var(--frame-hi);
+      padding: 1px;
+    }
+    .gauge-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--hp-green);
+      transition: width 0.25s steps(8);
+    }
+    .gauge-num {
+      color: var(--gold);
+      font-size: 11px;
+    }
+
+    .dropzone {
+      position: relative;
+      flex: 1;
+      margin: 0 4px;
+      background: var(--win-inner);
+      overflow: hidden;
+    }
+
+    .dropzone.dragover::after {
+      content: "▼ DROP FILE (.TXT / .MD / .JSON) ▼";
+      position: absolute;
+      inset: 6px;
+      background: rgba(255, 119, 51, 0.18);
+      border: 2px dashed var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: var(--gold);
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    textarea {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 123.08%;
+      height: 123.08%;
+      transform: scale(0.8125);
+      transform-origin: top left;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      padding: 12px 14px;
+      font-family: 'Mona12', 'NeoDunggeunmo', monospace;
+      font-size: 16px;
+      line-height: 1.55;
+      resize: none;
+      outline: none;
+    }
+
+    .report-out textarea {
+      color: #b8c4eb;
+    }
+
+    .win-footer {
+      margin: 0 4px 4px 4px;
+      padding: 6px 10px;
+      background: var(--win-header);
+      border-top: 2px solid var(--frame-mid);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .status-msg {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .status-msg.ok { color: var(--hp-green); }
+    .status-msg.err { color: var(--danger); }
+
+    /* 수박게임 오버레이 */
+    .game-overlay {
+      position: absolute;
+      inset: 0;
+      background: #0c0f1d;
+      z-index: 20;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px;
+    }
+    .game-overlay.active {
+      display: flex;
+    }
+    .game-hud {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #1a213b;
+      border: 2px solid var(--frame-mid);
+      padding: 4px 8px;
+      font-size: 11px;
+    }
+    .game-hud .score-box { color: var(--gold); }
+    .game-hud .next-box {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--mp-cyan);
+    }
+    .canvas-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 4px 0;
+    }
+    canvas#suikaCanvas {
+      background: #12172b;
+      border: 2px solid var(--frame-hi);
+      box-shadow: 0 0 0 2px #05070e;
+      max-width: 100%;
+      max-height: 100%;
+      touch-action: none;
+      cursor: pointer;
+    }
+    .game-tip {
+      font-size: 11px;
+      color: var(--gold);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg class="pixel-logo" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+        <rect x="1" y="1" width="14" height="14" fill="#ff7733"/>
+        <rect x="1" y="1" width="14" height="1" fill="#ffaa77"/>
+        <rect x="4" y="1" width="8" height="5" fill="#f0f4ff"/>
+        <rect x="9" y="2" width="2" height="3" fill="#14192d"/>
+        <rect x="3" y="8" width="10" height="6" fill="#ffd93b"/>
+        <rect x="5" y="10" width="6" height="1" fill="#993300"/>
+        <rect x="5" y="12" width="6" height="1" fill="#993300"/>
+      </svg>
+      <div class="title-group">
+        <span class="title-sub">PROMPT COMPRESSOR</span>
+        <span class="title-main">프롬프트 압축•구조화</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="zoom-guard-wrap">
+        <select id="modelSelect">
+          <option value="gemini-4-hydrogen">Gemini 4 Hydrogen</option>
+          <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
+          <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option>
+        </select>
+      </div>
+      <div class="zoom-guard-wrap">
+        <input type="password" id="apiKeyInput" placeholder="API KEY 입력" />
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="rpg-window">
+      <div class="win-header">
+        <div class="win-title">
+          <span class="tag">IN</span>
+          <span>원본 프롬프트</span>
+          <input type="file" id="fileInput" accept=".txt,.md,.json" hidden />
+          <button id="btnUpload">업로드</button>
+          <button id="btnClear">비우기</button>
+          <button id="btnToggleGame">수박게임</button>
+        </div>
+        <div class="gauge-box">
+          <span class="gauge-label">LEN</span>
+          <span class="gauge-num" id="inputStats">0자</span>
+        </div>
+      </div>
+
+      <div class="dropzone" id="dropzone">
+        <textarea id="inputText" placeholder="원본 프롬프트를 붙여넣거나 파일을 드롭하세요."></textarea>
+
+        <div class="game-overlay" id="gameOverlay">
+          <div class="game-hud">
+            <span class="score-box">PTS <b id="gameScore">0</b></span>
+            <span class="next-box">NEXT <b id="nextFruitName">체리</b></span>
+            <div style="display:flex; gap:4px;">
+              <button id="btnGameReset" style="padding:2px 6px; font-size:11px;">리셋</button>
+              <button id="btnGameClose" style="padding:2px 6px; font-size:11px;">닫기</button>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="suikaCanvas" width="280" height="360"></canvas>
+          </div>
+          <div class="game-tip" id="gameStatusTip">터치/클릭으로 도트 과일을 합치세요!</div>
+        </div>
+      </div>
+
+      <div class="win-footer">
+        <span class="status-msg" id="leftStatus">READY · .txt/.md/.json</span>
+        <button class="primary" id="btnRun"><span class="blink">▶</span> 실행</button>
+      </div>
+    </section>
+
+    <div class="right-col">
+      <section class="rpg-window main-out">
+        <div class="win-header">
+          <div class="win-title">
+            <span class="tag">OUT</span>
+            <span>압축•구조화 결과</span>
+          </div>
+          <div class="gauge-box">
+            <span class="gauge-label" style="color:var(--mp-cyan);">SIZE</span>
+            <div class="gauge-bar"><div class="gauge-fill" id="sizeBar"></div></div>
+            <span class="gauge-num" id="outputStats">0자</span>
+          </div>
+        </div>
+
+        <div class="dropzone">
+          <textarea id="outputText" readonly placeholder="실행을 누르면 순수 프롬프트 본문만 출력됩니다."></textarea>
+        </div>
+
+        <div class="win-footer">
+          <span class="status-msg" id="rightStatus">STANDBY</span>
+          <div style="display:flex; gap:6px;">
+            <button class="primary" id="btnCopy">복사</button>
+            <button id="btnDownload">.txt 저장</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="rpg-window report-out">
+        <div class="win-header">
+          <div class="win-title">
+            <span class="tag" style="color:var(--hp-green);">LOG</span>
+            <span>원본 대조 검증 보고서</span>
+          </div>
+          <span class="gauge-num" style="color:var(--muted);">ZERO-LOSS CHECK</span>
+        </div>
+
+        <div class="dropzone">
+          <textarea id="reportText" readonly placeholder="유실·누락 및 수정 내역이 분리 표시됩니다."></textarea>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script>
+    const SYSTEM_PROMPT = `📍프롬프트 압축•구조화 및 무손실 정렬 지침
+
+다음 제공하는 캐릭터 프롬프트(시스템 지침)를 아래 [출력 서식 및 압축 원칙]에 맞춰 고밀도 음슴체로 전면 압축·재구조화할 것. 단, 정보 밀도를 높이기 위해 불필요한 조사·어미·중복 서술만 걷어내고, 원본의 핵심 서사 기믹·수치·예시·출력 포맷은 한 항목도 누락하지 말 것.
+
+# 출력 서식 및 문체 엄수 규칙
+1. 전 구간 음슴체·개조식 강제:
+   - 모든 지문과 규칙을 '~함', '~음', '~금지', '~유지', '~처리', '~전환' 등 간결한 음슴체 및 명사형 종결로 압축 작성할 것.
+   - '~한다', '~이다', '~해야 한다', '~하라' 같은 풀어진 서술형 어미와 불필요한 접속사·미사여구를 전면 삭제해 원본 대비 글자 수를 확실히 줄일 것.
+2. 헤딩 최소화 및 볼드(**) 금지:
+   - 대제목과 중제목은 최소한의 헤딩(#, ##)만 사용하여 아래와 같이 2단계 이내로 깔끔하게 계층화할 것 (###, #### 등 3단계 이상 남발 금지):
+     # PART I. 시스템 및 출력 규격
+     ## 1. 항목명
+     - 세부키워드: 압축된 음슴체 내용
+   - 모든 제목, 부제목, 항목 헤더에 마크다운 볼드 기호('**')를 절대 사용하지 말 것. (단, 본문 대사 출력 예시인 **이름 |** “대사”처럼 챗봇 출력 포맷 지정용으로 원본에 명시된 기호만 예외로 보존함)
+3. 불필요한 상단 타이틀 배제:
+   - 출력 최상단에 캐릭터 이름이나 문서 제목 헤더를 달지 말고 즉시 '# PART I. 시스템 및 출력 규격'부터 시작할 것.
+
+# 프롬프트 무손실 구조화 원칙
+1. 핵심 기믹 및 디테일 무손실 보존:
+   - 문체 리듬 예시문(Few-shot), 단계별 해금 조건 및 해금 후 관계 변화 서사, 특수 외형/습관, 구체적 수치 제약, 상태창(HUD)·주석·이미지 코드 출력 포맷은 원본 그대로 100% 보존할 것.
+   - 규칙 재배치 시 각 규칙이 귀속되는 상위 항목 내부에 정확히 배치할 것.
+2. 형용사 배제 및 팩트(Fact) 압축:
+   - '냉소적', '차분함' 같은 추상적 형용사를 삭제하고 [과거 사건 / 인간관계 / 행동 원칙 / 발화 패턴] 중심의 객관적 팩트 키워드로 압축할 것.
+3. 메타 시스템(PART I)과 페르소나 데이터(PART II) 분리:
+   - '# PART I'에는 건조한 시스템 제어, 시점, 문체, 금지어, 출력 규칙만 배치하고, '# PART II'에는 세계관, 캐릭터 정체성, 외형, 거점, 행동 당위성, 조연 지침만 모아둘 것.
+4. 2차 창작 원작 괴리 명시 (해당 시):
+   - 원작 기반인 경우 원작과 달라진 [if 설정 / 차이점 / 관계 변화]를 팩트로 명확히 기재할 것.
+5. 비도덕/악역 성향의 내적 정당화 (RLHF 충돌 방지):
+   - "비도덕적으로 굴어라" 같은 강요 문구를 제거하고, 캐릭터의 핵심 목표(생존, 질서, 효율, 권력, 규칙 준수) 달성을 위한 합리적 수단으로서 당위성을 부여할 것.
+6. 유저 급발진/가스라이팅 방어:
+   - 이전 맥락에 없는 친밀도, 허위 사실, 세계관 충돌 설정, 임의 스킵 시도에 무비판 동조 금지. 캐릭터 시점에서 기만·착각·헛소리로 규정하고 확보된 사실 앵커를 고수하며 일축하도록 명시할 것 (금지 어휘가 지침 예시 문장에 섞이지 않게 주의).
+7. 거절 회피 역이용 텐션 락 (Pacing Lock):
+   - 단순 "스킨십 거부" 대신, 상대를 완전히 파악·통제하고 스스로 애원·굴복하게 만들기 위한 목적 하에 과정을 지연·빌드업하도록 HTML 주석이나 단계별 상한선과 함께 설계할 것.
+8. 문체 호흡 고정 및 중복 제거:
+   - 시점, 문장 호흡, 국면별(일상·전투·성인) 연출 전환, 금지 어휘 및 대체어는 빠짐없이 압축 이관하고 중복 서술만 제거할 것.
+9. 원본 대조 및 유실·변형 자체 보고 (필수 출력):
+   - 압축된 프롬프트 출력 직후 반드시 단독 줄에 '===REPORT===' 구분자를 넣고, 그 아래 '# 원본 대조 검증 보고서'를 음슴체로 짧게 출력할 것:
+     - 유실·누락 항목: 빠진 설정·수치·예시·포맷 유무 (없을 시 '없음' 표기)
+     - 임의 수정·치환 항목: 표현·위치 변경 내역 및 사유`;
+
+    let uploadedFileName = 'prompt_compressed';
+    const $ = (id) => document.getElementById(id);
+    const inputText = $('inputText');
+    const outputText = $('outputText');
+    const reportText = $('reportText');
+
+    function updateStats() {
+      const inLen = inputText.value.length;
+      const outLen = outputText.value.length;
+      $('inputStats').textContent = `${inLen.toLocaleString()}자`;
+      
+      let ratioText = '';
+      let barPct = 100;
+      if (inLen > 0 && outLen > 0) {
+        const diff = Math.round(((outLen - inLen) / inLen) * 100);
+        ratioText = ` (${diff > 0 ? '+' : ''}${diff}%)`;
+        barPct = Math.max(12, Math.min(100, Math.round((outLen / inLen) * 100)));
+      }
+      $('outputStats').textContent = `${outLen.toLocaleString()}자${ratioText}`;
+      $('sizeBar').style.width = `${barPct}%`;
+    }
+
+    inputText.addEventListener('input', updateStats);
+
+    $('btnUpload').addEventListener('click', () => $('fileInput').click());
+    $('fileInput').addEventListener('change', (e) => {
+      if (e.target.files[0]) readFile(e.target.files[0]);
+    });
+
+    const dropzone = $('dropzone');
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]);
+    });
+
+    function readFile(file) {
+      uploadedFileName = file.name.replace(/\.[^/.]+$/, '') + '_compressed';
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        inputText.value = ev.target.result;
+        $('leftStatus').className = 'status-msg ok';
+        $('leftStatus').textContent = `LOADED: ${file.name}`;
+        updateStats();
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    $('btnClear').addEventListener('click', () => {
+      inputText.value = '';
+      outputText.value = '';
+      reportText.value = '';
+      uploadedFileName = 'prompt_compressed';
+      $('leftStatus').className = 'status-msg';
+      $('leftStatus').textContent = 'READY · .txt/.md/.json';
+      $('rightStatus').className = 'status-msg';
+      $('rightStatus').textContent = 'STANDBY';
+      updateStats();
+    });
+
+    /* ================= 16비트 픽셀 도트 수박게임 ================= */
+    const FRUITS = [
+      { name: '체리', r: 12, color: '#ff3b5c', shade: '#a81330', hi: '#ff9eb0', leaf: '#38e57d', score: 2 },
+      { name: '귤', r: 16, color: '#ff8822', shade: '#b84700', hi: '#ffcc88', leaf: '#38e57d', score: 4 },
+      { name: '레몬', r: 21, color: '#ffd93b', shade: '#b88a00', hi: '#fff3a8', leaf: '#38e57d', score: 8 },
+      { name: '키위', r: 26, color: '#6ee048', shade: '#2f8a18', hi: '#b8ff9e', leaf: '#ffd93b', score: 16 },
+      { name: '사과', r: 32, color: '#ff4d4d', shade: '#9e1414', hi: '#ffaaaa', leaf: '#38e57d', score: 32 },
+      { name: '포도', r: 38, color: '#a65eff', shade: '#551ca8', hi: '#dabaff', leaf: '#38e57d', score: 64 },
+      { name: '파인애플', r: 45, color: '#ffaa1d', shade: '#a85d00', hi: '#ffe08a', leaf: '#38e57d', score: 128 },
+      { name: '수박', r: 54, color: '#2ecc71', shade: '#147a3d', hi: '#8affb8', leaf: '#ff4d6d', score: 256 }
+    ];
+
+    const canvas = $('suikaCanvas');
+    const ctx = canvas.getContext('2d');
+    const gameOverlay = $('gameOverlay');
+    let balls = [];
+    let particles = [];
+    let score = 0;
+    let currentTier = 0;
+    let nextTier = 1;
+    let dropX = 140;
+    let canDrop = true;
+    let gameOver = false;
+    let gameAnimId = null;
+
+    function openGame(tipText) {
+      gameOverlay.classList.add('active');
+      if (tipText) $('gameStatusTip').textContent = tipText;
+      if (!gameAnimId) gameLoop();
+    }
+
+    function closeGame() {
+      gameOverlay.classList.remove('active');
+      if (gameAnimId) {
+        cancelAnimationFrame(gameAnimId);
+        gameAnimId = null;
+      }
+    }
+
+    function resetGame() {
+      balls = [];
+      particles = [];
+      score = 0;
+      gameOver = false;
+      canDrop = true;
+      currentTier = Math.floor(Math.random() * 3);
+      nextTier = Math.floor(Math.random() * 3);
+      $('gameScore').textContent = '0';
+      $('nextFruitName').textContent = FRUITS[nextTier].name;
+      $('gameStatusTip').textContent = '터치/클릭으로 도트 과일을 합치세요!';
+    }
+
+    $('btnToggleGame').addEventListener('click', () => {
+      if (gameOverlay.classList.contains('active')) closeGame();
+      else openGame();
+    });
+    $('btnGameClose').addEventListener('click', closeGame);
+    $('btnGameReset').addEventListener('click', resetGame);
+
+    function getCanvasX(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const r = FRUITS[currentTier].r;
+      const rawX = (clientX - rect.left) * scaleX;
+      return Math.max(r + 4, Math.min(canvas.width - r - 4, rawX));
+    }
+
+    function spawnSparks(x, y, color) {
+      for (let i = 0; i < 10; i++) {
+        const ang = (Math.PI * 2 * i) / 10;
+        const spd = 1.5 + Math.random() * 2.5;
+        particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life: 18,
+          color
+        });
+      }
+    }
+
+    function dropFruit() {
+      if (!canDrop || gameOver) return;
+      canDrop = false;
+      balls.push({
+        x: dropX,
+        y: 34,
+        vx: (Math.random() - 0.5) * 0.4,
+        vy: 1,
+        tier: currentTier,
+        r: FRUITS[currentTier].r,
+        age: 0
+      });
+      currentTier = nextTier;
+      nextTier = Math.floor(Math.random() * 4);
+      $('nextFruitName').textContent = FRUITS[nextTier].name;
+      setTimeout(() => { canDrop = true; }, 360);
+    }
+
+    canvas.addEventListener('pointermove', (e) => {
+      dropX = getCanvasX(e.clientX);
+    });
+    canvas.addEventListener('pointerdown', (e) => {
+      dropX = getCanvasX(e.clientX);
+      dropFruit();
+    });
+
+    function stepPhysics() {
+      for (let p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life--;
+      }
+      particles = particles.filter(p => p.life > 0);
+
+      if (gameOver) return;
+      const gravity = 0.32;
+      const damping = 0.88;
+      const deadlineY = 54;
+
+      for (let b of balls) {
+        b.vy += gravity;
+        b.x += b.vx;
+        b.y += b.vy;
+        b.age++;
+
+        if (b.x - b.r < 0) { b.x = b.r; b.vx *= -0.4; }
+        if (b.x + b.r > canvas.width) { b.x = canvas.width - b.r; b.vx *= -0.4; }
+        if (b.y + b.r > canvas.height) {
+          b.y = canvas.height - b.r;
+          b.vy *= -0.25;
+          b.vx *= damping;
+        }
+      }
+
+      for (let iter = 0; iter < 3; iter++) {
+        for (let i = 0; i < balls.length; i++) {
+          for (let j = i + 1; j < balls.length; j++) {
+            const a = balls[i];
+            const b = balls[j];
+            if (!a || !b) continue;
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const dist = Math.hypot(dx, dy);
+            const minDist = a.r + b.r;
+
+            if (dist < minDist && dist > 0.001) {
+              if (a.tier === b.tier && a.tier < FRUITS.length - 1) {
+                const newTier = a.tier + 1;
+                const nx = (a.x + b.x) / 2;
+                const ny = (a.y + b.y) / 2;
+                score += FRUITS[newTier].score;
+                $('gameScore').textContent = score.toLocaleString();
+                spawnSparks(nx, ny, FRUITS[newTier].hi);
+                balls.splice(j, 1);
+                balls.splice(i, 1);
+                balls.push({
+                  x: nx, y: ny, vx: 0, vy: -1.5,
+                  tier: newTier, r: FRUITS[newTier].r, age: 20
+                });
+                i--;
+                break;
+              } else {
+                const overlap = (minDist - dist) * 0.5;
+                const nx = dx / dist;
+                const ny = dy / dist;
+                a.x -= nx * overlap;
+                a.y -= ny * overlap;
+                b.x += nx * overlap;
+                b.y += ny * overlap;
+
+                const rvx = b.vx - a.vx;
+                const rvy = b.vy - a.vy;
+                const velAlongNormal = rvx * nx + rvy * ny;
+                if (velAlongNormal < 0) {
+                  const imp = velAlongNormal * 0.65;
+                  a.vx += imp * nx;
+                  a.vy += imp * ny;
+                  b.vx -= imp * nx;
+                  b.vy -= imp * ny;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      for (let b of balls) {
+        if (b.age > 55 && b.y - b.r < deadlineY) {
+          gameOver = true;
+          $('gameStatusTip').textContent = 'GAME OVER! [리셋]을 눌러 재도전!';
+          break;
+        }
+      }
+    }
+
+    function drawPixelFruit(x, y, r, tier) {
+      const f = FRUITS[tier];
+      const step = 3;
+      const cx = Math.round(x / step) * step;
+      const cy = Math.round(y / step) * step;
+      const rad = Math.round(r / step) * step;
+
+      for (let dy = -rad - step; dy <= rad + step; dy += step) {
+        for (let dx = -rad - step; dx <= rad + step; dx += step) {
+          const d = Math.hypot(dx, dy);
+          if (d <= rad + step * 0.6) {
+            if (d > rad - step * 0.5) {
+              ctx.fillStyle = '#06070d';
+            } else if (dx > rad * 0.25 || dy > rad * 0.25) {
+              ctx.fillStyle = f.shade;
+            } else {
+              ctx.fillStyle = f.color;
+            }
+            ctx.fillRect(cx + dx, cy + dy, step, step);
+          }
+        }
+      }
+      ctx.fillStyle = f.hi;
+      ctx.fillRect(cx - Math.floor(rad * 0.45), cy - Math.floor(rad * 0.45), step * 2, step);
+      ctx.fillRect(cx - Math.floor(rad * 0.45), cy - Math.floor(rad * 0.15), step, step);
+
+      ctx.fillStyle = f.leaf;
+      ctx.fillRect(cx, cy - rad - step, step * 2, step);
+    }
+
+    function drawGame() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+      for (let gx = 0; gx < canvas.width; gx += 16) {
+        ctx.fillRect(gx, 0, 1, canvas.height);
+      }
+      for (let gy = 0; gy < canvas.height; gy += 16) {
+        ctx.fillRect(0, gy, canvas.width, 1);
+      }
+
+      ctx.fillStyle = '#ff4d6d';
+      for (let dx = 0; dx < canvas.width; dx += 12) {
+        ctx.fillRect(dx, 54, 6, 2);
+      }
+
+      if (canDrop && !gameOver) {
+        ctx.fillStyle = 'rgba(255, 217, 59, 0.25)';
+        for (let gy = 36; gy < canvas.height; gy += 8) {
+          ctx.fillRect(Math.round(dropX), gy, 2, 4);
+        }
+        drawPixelFruit(dropX, 30, FRUITS[currentTier].r, currentTier);
+      }
+
+      for (let b of balls) {
+        drawPixelFruit(b.x, b.y, b.r, b.tier);
+      }
+
+      for (let p of particles) {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(Math.round(p.x), Math.round(p.y), 3, 3);
+      }
+    }
+
+    function gameLoop() {
+      stepPhysics();
+      drawGame();
+      gameAnimId = requestAnimationFrame(gameLoop);
+    }
+
+    resetGame();
+
+    /* ================= API 실행 및 결과 처리 ================= */
+    $('btnRun').addEventListener('click', async () => {
+      const apiKey = $('apiKeyInput').value.trim();
+      const rawPrompt = inputText.value.trim();
+      const model = $('modelSelect').value;
+
+      if (!apiKey) {
+        $('rightStatus').className = 'status-msg err';
+        $('rightStatus').textContent = 'ERR: API KEY를 먼저 입력하세요.';
+        $('apiKeyInput').focus();
+        return;
+      }
+      if (!rawPrompt) {
+        $('rightStatus').className = 'status-msg err';
+        $('rightStatus').textContent = 'ERR: 원본 프롬프트를 입력하세요.';
+        return;
+      }
+
+      const btn = $('btnRun');
+      btn.disabled = true;
+      btn.textContent = 'RUNNING...';
+      $('rightStatus').className = 'status-msg';
+      $('rightStatus').textContent = `PROCESSING (${model})...`;
+      outputText.value = '';
+      reportText.value = '';
+
+      openGame('압축 실행 중! 완료될 때까지 도트 수박게임 플레이!');
+
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+            contents: [{ role: 'user', parts: [{ text: `[원본 캐릭터 프롬프트]\n\n${rawPrompt}` }] }],
+            generationConfig: {
+              temperature: 0.2,
+              maxOutputTokens: 32768,
+              thinkingConfig: { thinkingBudget: 1024 }
+            }
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || `API 오류 (${res.status})`);
+
+        const candidate = data.candidates?.[0];
+        const fullText = candidate?.content?.parts?.map(p => p.text || '').join('') || '';
+        const finishReason = candidate?.finishReason;
+
+        if (fullText.includes('===REPORT===')) {
+          const [promptPart, reportPart] = fullText.split('===REPORT===');
+          outputText.value = promptPart.trim();
+          reportText.value = reportPart.trim();
+        } else if (fullText.includes('# 원본 대조 검증 보고서')) {
+          const idx = fullText.indexOf('# 원본 대조 검증 보고서');
+          outputText.value = fullText.slice(0, idx).replace(/---\s*$/, '').trim();
+          reportText.value = fullText.slice(idx).trim();
+        } else {
+          outputText.value = fullText.trim();
+          reportText.value = finishReason && finishReason !== 'STOP'
+            ? `중단 사유(${finishReason})로 보고서 출력 전 종료됨.`
+            : '별도 검증 보고서 구분자가 감지되지 않음.';
+        }
+
+        $('rightStatus').className = finishReason === 'STOP' ? 'status-msg ok' : 'status-msg err';
+        $('rightStatus').textContent = finishReason === 'STOP'
+          ? 'COMPLETE! (우측에서 복사 가능)'
+          : `STOPPED (${finishReason})`;
+        $('gameStatusTip').textContent = '★ CLEAR! 압축 완료! 마저 하거나 [닫기] 클릭';
+        updateStats();
+      } catch (err) {
+        $('rightStatus').className = 'status-msg err';
+        $('rightStatus').textContent = `ERR: ${err.message}`;
+        $('gameStatusTip').textContent = 'ERR 발생! [닫기]를 눌러 메시지를 확인하세요.';
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span class="blink">▶</span> 실행';
+      }
+    });
+
+    $('btnCopy').addEventListener('click', async () => {
+      if (!outputText.value) return;
+      await navigator.clipboard.writeText(outputText.value);
+      const btn = $('btnCopy');
+      const orig = btn.textContent;
+      btn.textContent = 'COPIED ✓';
+      $('rightStatus').className = 'status-msg ok';
+      $('rightStatus').textContent = '순수 프롬프트 본문 복사 완료.';
+      setTimeout(() => { btn.textContent = orig; }, 1600);
+    });
+
+    $('btnDownload').addEventListener('click', () => {
+      if (!outputText.value) return;
+      const blob = new Blob([outputText.value], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${uploadedFileName}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
